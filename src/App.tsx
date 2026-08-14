@@ -4,12 +4,18 @@ import { TimerRow } from "./components/TimerRow";
 import { QuizPanel } from "./components/QuizPanel";
 import { GearIcon } from "./components/GearIcon";
 import { SettingsPage } from "./components/SettingsPage";
+import { SplashScreen } from "./components/SplashScreen";
 import { useGame } from "./hooks/useGame";
 import "./App.css";
 
 export function App() {
   const game = useGame();
   const [view, setView] = useState<"game" | "settings">("game");
+  const [showSplash, setShowSplash] = useState(true);
+
+  if (showSplash) {
+    return <SplashScreen onFinish={() => setShowSplash(false)} />;
+  }
 
   if (view === "settings") {
     return (

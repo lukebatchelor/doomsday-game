@@ -13,7 +13,14 @@ export function StatsBar({ correct, total, streak, best }: StatsBarProps) {
         <span className="stat-label">Score</span>
       </div>
       <div className="stat">
-        <span className="stat-value accent">{streak}</span>
+        <span className="stat-value accent">
+          {streak}
+          {streak > 0 && (
+            <span className="streak-flame" aria-hidden="true">
+              🔥
+            </span>
+          )}
+        </span>
         <span className="stat-label">Streak</span>
       </div>
       <div className="stat">
