@@ -1,44 +1,44 @@
-const STATS_KEY = "doomsday-stats";
+const LIFETIME_KEY = "doomsday-lifetime-stats";
 const SETTINGS_KEY = "doomsday-settings";
 
-export interface StoredStats {
-  correct: number;
-  total: number;
-  streak: number;
-  best: number;
-  correctTimes: number[];
+export interface LifetimeStats {
+  bestStreak: number;
+  lifetimeCorrect: number;
+  lifetimeTotal: number;
+  sessionsCount: number;
 }
 
 export interface StoredSettings {
   timerEnabled: boolean;
   showWorking: boolean;
+  leapYearHint: boolean;
 }
 
-export const DEFAULT_STATS: StoredStats = {
-  correct: 0,
-  total: 0,
-  streak: 0,
-  best: 0,
-  correctTimes: [],
+export const DEFAULT_LIFETIME_STATS: LifetimeStats = {
+  bestStreak: 0,
+  lifetimeCorrect: 0,
+  lifetimeTotal: 0,
+  sessionsCount: 0,
 };
 
 export const DEFAULT_SETTINGS: StoredSettings = {
   timerEnabled: false,
   showWorking: true,
+  leapYearHint: false,
 };
 
-export function loadStats(): StoredStats {
+export function loadLifetimeStats(): LifetimeStats {
   try {
-    const raw = localStorage.getItem(STATS_KEY);
-    if (!raw) return { ...DEFAULT_STATS };
-    return { ...DEFAULT_STATS, ...JSON.parse(raw) };
+    const raw = localStorage.getItem(LIFETIME_KEY);
+    if (!raw) return { ...DEFAULT_LIFETIME_STATS };
+    return { ...DEFAULT_LIFETIME_STATS, ...JSON.parse(raw) };
   } catch {
-    return { ...DEFAULT_STATS };
+    return { ...DEFAULT_LIFETIME_STATS };
   }
 }
 
-export function saveStats(stats: StoredStats): void {
-  localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+export function saveLifetimeStats(stats: LifetimeStats): void {
+  localStorage.setItem(LIFETIME_KEY, JSON.stringify(stats));
 }
 
 export function loadSettings(): StoredSettings {

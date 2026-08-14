@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MONTH_NAMES, WEEKDAYS, buildWorkingSteps, type DoomsdayCalc, type GameDate } from "../lib/doomsday";
+import { MONTH_NAMES, WEEKDAYS, buildWorkingSteps, isLeap, type DoomsdayCalc, type GameDate } from "../lib/doomsday";
 import type { AnswerResult } from "../hooks/useGame";
 
 interface QuizPanelProps {
@@ -7,12 +7,22 @@ interface QuizPanelProps {
   calc: DoomsdayCalc;
   revealed: boolean;
   showWorking: boolean;
+  leapYearHint: boolean;
   answer: AnswerResult | null;
   onAnswer: (choice: string) => void;
   onNext: () => void;
 }
 
-export function QuizPanel({ date, calc, revealed, showWorking, answer, onAnswer, onNext }: QuizPanelProps) {
+export function QuizPanel({
+  date,
+  calc,
+  revealed,
+  showWorking,
+  leapYearHint,
+  answer,
+  onAnswer,
+  onNext,
+}: QuizPanelProps) {
   const [workingOpen, setWorkingOpen] = useState(false);
 
   if (!revealed) {
@@ -26,12 +36,20 @@ export function QuizPanel({ date, calc, revealed, showWorking, answer, onAnswer,
   }
 
   const dateLabel = `${MONTH_NAMES[date.month - 1]} ${date.day}, ${date.year}`;
+  const showLeapMark = leapYearHint && isLeap(date.year);
   const correctWeekday = WEEKDAYS[calc.finalIdx];
   const steps = answer && showWorking ? buildWorkingSteps(date.year, date.month, date.day, calc) : [];
 
   return (
     <div className="quiz-panel">
-      <div className="quiz-question">{dateLabel}</div>
+      <div className="quiz-question">
+        {dateLabel}
+        {showLeapMark && (
+          <sup className="leap-hint" title="Leap year" aria-label="Leap year">
+            *
+          </sup>
+        )}
+      </div>
       <div className="quiz-choice-grid">
         {WEEKDAYS.map((weekday) => {
           let className = "quiz-choice";

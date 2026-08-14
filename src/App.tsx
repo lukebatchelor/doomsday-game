@@ -22,8 +22,11 @@ export function App() {
       <SettingsPage
         timerEnabled={game.settings.timerEnabled}
         showWorking={game.settings.showWorking}
+        leapYearHint={game.settings.leapYearHint}
+        lifetime={game.lifetime}
         onTimerToggle={game.setTimerEnabled}
         onShowWorkingToggle={game.setShowWorking}
+        onLeapYearHintToggle={game.setLeapYearHint}
         onResetSession={game.resetSession}
         onResetAll={game.resetAll}
         onBack={() => setView("game")}
@@ -56,6 +59,7 @@ export function App() {
           calc={game.round.calc}
           revealed={game.revealed}
           showWorking={game.settings.showWorking}
+          leapYearHint={game.settings.leapYearHint}
           answer={game.answer}
           onAnswer={game.submitAnswer}
           onNext={game.goToNextRound}

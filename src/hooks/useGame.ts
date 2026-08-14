@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type DoomsdayCalc, type GameDate, WEEKDAYS, computeFull, randomDate } from "../lib/doomsday";
 import {
+  DEFAULT_LIFETIME_STATS,
+  type LifetimeStats,
   type StoredSettings,
+  loadLifetimeStats,
   loadSettings,
-  loadStats,
+  saveLifetimeStats,
   saveSettings,
-  saveStats,
 } from "../lib/storage";
 
 interface Round {
@@ -27,14 +29,24 @@ export interface AnswerResult {
 
 export function useGame() {
   const [round, setRound] = useState<Round>(() => newRound());
-  const [correct, setCorrect] = useState(() => loadStats().correct);
-  const [total, setTotal] = useState(() => loadStats().total);
-  const [streak, setStreak] = useState(() => loadStats().streak);
-  const [best, setBest] = useState(() => loadStats().best);
-  const [correctTimes, setCorrectTimes] = useState<number[]>(() => loadStats().correctTimes);
+
+  // Session-only: resets every time the app loads, never persisted.
+  const [correct, setCorrect] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [correctTimes, setCorrectTimes] = useState<number[]>([]);
+
+  // Lifetime: persisted, survives across sessions until explicitly reset.
+  const [lifetime, setLifetime] = useState<LifetimeStats>(() => {
+    const stats = loadLifetimeStats();
+    const withSession = { ...stats, sessionsCount: stats.sessionsCount + 1 };
+    saveLifetimeStats(withSession);
+    return withSession;
+  });
 
   const [timerEnabled, setTimerEnabledState] = useState(() => loadSettings().timerEnabled);
   const [showWorking, setShowWorkingState] = useState(() => loadSettings().showWorking);
+  const [leapYearHint, setLeapYearHintState] = useState(() => loadSettings().leapYearHint);
   const [playing, setPlaying] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [answer, setAnswer] = useState<AnswerResult | null>(null);
@@ -44,12 +56,12 @@ export function useGame() {
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    saveStats({ correct, total, streak, best, correctTimes });
-  }, [correct, total, streak, best, correctTimes]);
+    saveLifetimeStats(lifetime);
+  }, [lifetime]);
 
   useEffect(() => {
-    saveSettings({ timerEnabled, showWorking });
-  }, [timerEnabled, showWorking]);
+    saveSettings({ timerEnabled, showWorking, leapYearHint });
+  }, [timerEnabled, showWorking, leapYearHint]);
 
   const tick = useCallback(() => {
     if (startTsRef.current !== null) {
@@ -110,6 +122,10 @@ export function useGame() {
     setShowWorkingState(enabled);
   }, []);
 
+  const setLeapYearHint = useCallback((enabled: boolean) => {
+    setLeapYearHintState(enabled);
+  }, []);
+
   const submitAnswer = useCallback(
     (chosen: string) => {
       if (answer) return;
@@ -128,7 +144,7 @@ export function useGame() {
         setCorrect((c) => c + 1);
         setStreak((s) => {
           const next = s + 1;
-          setBest((b) => Math.max(b, next));
+          setLifetime((l) => ({ ...l, bestStreak: Math.max(l.bestStreak, next) }));
           return next;
         });
         if (timerEnabled && finalElapsed !== null) {
@@ -138,12 +154,18 @@ export function useGame() {
         setStreak(0);
       }
 
+      setLifetime((l) => ({
+        ...l,
+        lifetimeCorrect: l.lifetimeCorrect + (isCorrect ? 1 : 0),
+        lifetimeTotal: l.lifetimeTotal + 1,
+      }));
+
       setAnswer({ correct: isCorrect, chosen, elapsedMs: finalElapsed });
     },
     [answer, round, timerEnabled, stopTimer]
   );
 
-  /** Clears the current run's score/streak but keeps the all-time best. */
+  /** Clears the current session's score/streak. Lifetime stats are untouched. */
   const resetSession = useCallback(() => {
     setCorrect(0);
     setTotal(0);
@@ -152,13 +174,13 @@ export function useGame() {
     goToNextRound();
   }, [goToNextRound]);
 
-  /** Wipes all stored progress, including the all-time best streak. */
+  /** Wipes all stored progress: session and lifetime, including best streak. */
   const resetAll = useCallback(() => {
     setCorrect(0);
     setTotal(0);
     setStreak(0);
-    setBest(0);
     setCorrectTimes([]);
+    setLifetime({ ...DEFAULT_LIFETIME_STATS });
     goToNextRound();
   }, [goToNextRound]);
 
@@ -167,14 +189,15 @@ export function useGame() {
 
   const revealed = !timerEnabled || playing || Boolean(answer);
 
-  const settings: StoredSettings = { timerEnabled, showWorking };
+  const settings: StoredSettings = { timerEnabled, showWorking, leapYearHint };
 
   return {
     round,
     correct,
     total,
     streak,
-    best,
+    best: lifetime.bestStreak,
+    lifetime,
     settings,
     playing,
     elapsedMs,
@@ -183,6 +206,7 @@ export function useGame() {
     revealed,
     setTimerEnabled,
     setShowWorking,
+    setLeapYearHint,
     togglePlayPause,
     submitAnswer,
     goToNextRound,
