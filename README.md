@@ -20,8 +20,9 @@ bun run preview
 
 ## Deploy
 
-Builds and pushes `dist/` to the `gh-pages` branch:
+Live at https://doomsday-game.netlify.app, deployed manually:
 
 ```sh
-bun run deploy
+bun run build
+netlify deploy --prod --dir=dist
 ```
