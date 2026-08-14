@@ -165,12 +165,13 @@ export function useGame() {
     [answer, round, timerEnabled, stopTimer]
   );
 
-  /** Clears the current session's score/streak. Lifetime stats are untouched. */
+  /** Clears the current session's score/streak and counts as starting a new session. */
   const resetSession = useCallback(() => {
     setCorrect(0);
     setTotal(0);
     setStreak(0);
     setCorrectTimes([]);
+    setLifetime((l) => ({ ...l, sessionsCount: l.sessionsCount + 1 }));
     goToNextRound();
   }, [goToNextRound]);
 
@@ -180,7 +181,7 @@ export function useGame() {
     setTotal(0);
     setStreak(0);
     setCorrectTimes([]);
-    setLifetime({ ...DEFAULT_LIFETIME_STATS });
+    setLifetime({ ...DEFAULT_LIFETIME_STATS, sessionsCount: 1 });
     goToNextRound();
   }, [goToNextRound]);
 
