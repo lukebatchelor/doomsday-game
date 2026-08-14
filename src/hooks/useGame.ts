@@ -37,12 +37,9 @@ export function useGame() {
   const [correctTimes, setCorrectTimes] = useState<number[]>([]);
 
   // Lifetime: persisted, survives across sessions until explicitly reset.
-  const [lifetime, setLifetime] = useState<LifetimeStats>(() => {
-    const stats = loadLifetimeStats();
-    const withSession = { ...stats, sessionsCount: stats.sessionsCount + 1 };
-    saveLifetimeStats(withSession);
-    return withSession;
-  });
+  const [lifetime, setLifetime] = useState<LifetimeStats>(() => loadLifetimeStats());
+  // A session only counts once its first guess is made, to avoid counting opens with no play.
+  const sessionCountedRef = useRef(false);
 
   const [timerEnabled, setTimerEnabledState] = useState(() => loadSettings().timerEnabled);
   const [showWorking, setShowWorkingState] = useState(() => loadSettings().showWorking);
@@ -138,6 +135,8 @@ export function useGame() {
 
       const correctWeekday = WEEKDAYS[round.calc.finalIdx];
       const isCorrect = chosen === correctWeekday;
+      const isFirstAnswerOfSession = !sessionCountedRef.current;
+      sessionCountedRef.current = true;
 
       setTotal((t) => t + 1);
       if (isCorrect) {
@@ -158,6 +157,7 @@ export function useGame() {
         ...l,
         lifetimeCorrect: l.lifetimeCorrect + (isCorrect ? 1 : 0),
         lifetimeTotal: l.lifetimeTotal + 1,
+        sessionsCount: l.sessionsCount + (isFirstAnswerOfSession ? 1 : 0),
       }));
 
       setAnswer({ correct: isCorrect, chosen, elapsedMs: finalElapsed });
@@ -165,13 +165,13 @@ export function useGame() {
     [answer, round, timerEnabled, stopTimer]
   );
 
-  /** Clears the current session's score/streak and counts as starting a new session. */
+  /** Clears the current session's score/streak; the next guess starts a new counted session. */
   const resetSession = useCallback(() => {
     setCorrect(0);
     setTotal(0);
     setStreak(0);
     setCorrectTimes([]);
-    setLifetime((l) => ({ ...l, sessionsCount: l.sessionsCount + 1 }));
+    sessionCountedRef.current = false;
     goToNextRound();
   }, [goToNextRound]);
 
@@ -181,7 +181,8 @@ export function useGame() {
     setTotal(0);
     setStreak(0);
     setCorrectTimes([]);
-    setLifetime({ ...DEFAULT_LIFETIME_STATS, sessionsCount: 1 });
+    setLifetime({ ...DEFAULT_LIFETIME_STATS });
+    sessionCountedRef.current = false;
     goToNextRound();
   }, [goToNextRound]);
 

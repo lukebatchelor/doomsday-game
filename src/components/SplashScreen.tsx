@@ -5,7 +5,7 @@ interface SplashScreenProps {
   onFinish: () => void;
 }
 
-const HOLD_MS = 1300;
+const HOLD_MS = 2300;
 const REDUCED_MOTION_MS = 300;
 
 export function SplashScreen({ onFinish }: SplashScreenProps) {
